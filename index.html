@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>GRID TELEMETRY | COMMAND CENTER v9.4</title>
+    <!-- Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-gauges@2.1.7/gauge.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Force White and Times New Roman Globally */
+        * { font-family: "Times New Roman", Times, serif !important; color: white !important; }
+        .orbitron { font-family: 'Orbitron', sans-serif !important; }
+        
+        body, html { margin: 0; padding: 0; background-color: #010813; overflow: hidden; height: 100vh; }
+
+        /* Navigation Layers */
+        .view-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none; z-index: 50; overflow-y: auto; }
+        .active-view { display: flex !important; flex-direction: column; }
+
+        /* --- LOGIN PAGE STYLE --- */
+        #auth-page { background: #010813; flex-direction: row !important; z-index: 100; }
+        .auth-left { 
+            flex: 1.3; 
+            background-color: #010a1a; 
+            background-image: radial-gradient(#00f2ff 1px, transparent 1px); 
+            background-size: 35px 35px; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+        }
+        .auth-right { flex: 0.7; background: #010813; display: flex; align-items: center; justify-content: center; }
+
+        .vibe-underline { width: 120px; height: 3px; background: #00f2ff; margin-top: 40px; box-shadow: 0 0 10px #00f2ff; }
+
+        /* Login Card */
+        .cyber-card { 
+            padding: 40px; width: 450px; 
+            border-left: 3px solid #00f2ff; 
+            background: rgba(15, 25, 40, 0.5); 
+            position: relative;
+        }
+        .cyber-input { 
+            width: 100%; padding: 15px; background: #000; border: 1px solid #1a222f; 
+            color: white !important; outline: none; margin-bottom: 20px; font-family: 'Inter' !important; 
+        }
+        .cyber-btn { 
+            width: 100%; padding: 18px; background: #00f2ff; color: #000 !important; 
+            font-family: 'Orbitron' !important; font-weight: 900; cursor: pointer; border: none; text-transform: uppercase; 
+        }
+        .cyber-btn:hover { background: #fff; box-shadow: 0 0 20px #00f2ff; }
+
+        /* Dashboard Items */
+        #dashboard { background: #f8fafc; }
+        .dash-header { background: white; border-bottom: 1px solid #e2e8f0; height: 90px; padding: 0 40px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 200; }
+        .dash-header * { color: #1e293b !important; }
+        .pro-card { background: white; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .pro-card h3 { color: #64748b !important; }
+
+        .lcd-screen { background: #000; border-radius: 6px; padding: 12px; border: 1px solid #333; text-align: center; }
+        .lcd-value { color: white !important; font-size: 2rem; font-weight: bold; }
+
+        .energy-core { background: #0f172a; border-left: 10px solid #2563eb; padding: 40px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        
+        .btn-mode { padding: 10px 20px; font-weight: bold; border: 2px solid #2563eb; color: #2563eb !important; }
+        .btn-mode.active { background: #2563eb; color: white !important; }
+
+        /* Switch */
+        .switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd5e1; border-radius: 34px; transition: .4s; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .4s; }
+        input:checked + .slider { background: #2563eb; }
+        input:checked + .slider:before { transform: translateX(24px); }
+    </style>
+</head>
+<body>
+
+    <!-- STAGE 1: LOGIN / REGISTER -->
+    <div id="auth-page" class="view-layer active-view">
+        <div class="auth-left text-center">
+            <h1 class="orbitron text-7xl font-black italic tracking-tighter !text-white" style="line-height:1">VIBE_CODING</h1>
+            <p class="orbitron text-cyan-400 tracking-[0.5em] text-sm mt-4 !text-cyan-400">INDUSTRIAL IOT ECOSYSTEM</p>
+            <div class="vibe-underline mx-auto"></div>
+        </div>
+        <div class="auth-right">
+            <div class="cyber-card">
+                <h2 id="auth-title" class="orbitron text-2xl text-white font-bold mb-1 !text-white">WELCOME</h2>
+                <p id="auth-subtitle" class="text-gray-500 text-[10px] mb-10 uppercase tracking-widest !text-gray-500">Welcome from smart energy data monitoring system</p>
+                
+                <input type="email" id="email" placeholder="USER_IDENT_EMAIL" class="cyber-input">
+                <input type="password" id="pass" placeholder="PASSWORD" class="cyber-input">
+                
+                <button onclick="handleAuth()" id="auth-btn" class="cyber-btn">Initialize_Login</button>
+                
+                <!-- Fixed Clickable Link -->
+                <div class="mt-8 text-center">
+                    <span onclick="toggleReg()" id="reg-text" class="text-[10px] text-slate-600 cursor-pointer hover:text-cyan-400 orbitron font-bold transition-all" style="z-index: 110; position: relative;">
+                        CREATE NEW ACCOUNT
+                    </span>
+                </div>
+                <p id="err" class="text-red-500 text-[11px] mt-4 orbitron font-bold text-center"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- STAGE 2: INFO PAGE -->
+    <div id="info-page" class="view-layer bg-white items-center justify-center">
+        <div class="max-w-4xl text-center px-10">
+            <h1 class="text-7xl font-black italic uppercase !text-slate-900 mb-6">Imperial_Handshake</h1>
+            <p class="text-xl !text-slate-500 mb-12">Security verified. Real-time telemetry protocols standing by.</p>
+            <button onclick="startProject()" class="px-20 py-8 bg-blue-600 !text-white text-3xl font-black rounded-xl hover:bg-blue-700 transition-all uppercase shadow-2xl">
+                Start Your New Project
+            </button>
+        </div>
+    </div>
+
+    <!-- STAGE 3: DASHBOARD -->
+    <div id="dashboard" class="view-layer">
+        <header class="dash-header">
+            <h1 class="text-2xl font-black italic uppercase">Grid_<span class="text-blue-600">Imperial</span></h1>
+            <div class="flex items-center gap-6">
+                <button onclick="exportCSV()" class="px-4 py-2 border-2 border-slate-800 font-bold text-xs hover:bg-slate-800 hover:!text-white">EXPORT_DATASHEET</button>
+                <div class="flex border-2 border-blue-600 rounded-lg overflow-hidden">
+                    <button id="m-man" class="btn-mode active" onclick="setMode('MANUAL')">MANUAL</button>
+                    <button id="m-auto" class="btn-mode" onclick="setMode('AUTO')">AUTO</button>
+                </div>
+                <div class="text-right ml-4">
+                    <p id="u-name" class="font-bold text-sm">OPERATOR</p>
+                    <p id="mode-tag" class="text-[10px] font-bold uppercase !text-blue-600">MODE: MANUAL</p>
+                </div>
+                <button onclick="logout()" class="p-3 bg-slate-50 hover:bg-red-50 rounded-full">
+                    <svg class="w-5 h-5 !text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="p-10 max-w-7xl mx-auto space-y-10">
+            <div class="flex gap-10">
+                <div class="w-3/4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="gauge-container"></div>
+                <div class="w-1/4 space-y-6">
+                    <div class="pro-card p-8 sticky top-32">
+                        <h3 class="text-center font-black mb-6 border-b pb-2 text-xs text-slate-400 tracking-widest uppercase">Command board</h3>
+                        <div class="space-y-8">
+                            <div class="flex justify-between items-center"><span class="font-bold !text-slate-600">Switch 1</span><label class="switch"><input type="checkbox" id="sw1" onchange="ctrl('led1', this)"><span class="slider"></span></label></div>
+                            <div class="flex justify-between items-center"><span class="font-bold !text-slate-600">Switch 2</span><label class="switch"><input type="checkbox" id="sw2" onchange="ctrl('led2', this)"><span class="slider"></span></label></div>
+                            <div class="flex justify-between items-center"><span class="font-bold !text-slate-600">Switch 3</span><label class="switch"><input type="checkbox" id="sw3" onchange="ctrl('led3', this)"><span class="slider"></span></label></div>
+                        </div>
+
+                        <div id="admin-settings" class="mt-10 border-t pt-6 hidden">
+                            <h4 class="text-[10px] font-bold !text-blue-600 mb-4 uppercase">Logic Thresholds</h4>
+                            <label class="text-[10px] !text-slate-400 block mb-1 uppercase">Voltage Cutoff (V)</label>
+                            <div class="flex gap-2">
+                                <input type="number" id="v-set" value="214" class="w-full p-2 border rounded bg-slate-50 !text-slate-900">
+                                <button onclick="saveThreshold()" class="bg-blue-600 !text-white px-3 py-1 rounded text-xs font-bold">SET</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="energy-core">
+                <div>
+                    <h2 class="text-3xl font-black italic uppercase !text-white">Maximum Export system power demand</h2>
+                    <p class="text-[10px] font-bold uppercase tracking-[4px] mt-2 !text-blue-300">Live Peak Demand Tracking</p>
+                </div>
+                <div class="text-right">
+                    <span id="val-total" class="text-8xl font-black tracking-tighter !text-white">0.00</span>
+                    <span class="text-2xl font-bold ml-4 !text-white">kW</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const _supabase = supabase.createClient('https://fjtvytuknssvkfrqcxqb.supabase.co', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqdHZ5dHVrbnNzdmtmcnFjeHFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg2OTksImV4cCI6MjA5OTcwNDY5OX0.j7gC7k8vCjf0cZWvKbWax19cJZn0ALEFV5LvzFblyTc');
+        const ADMIN_EMAIL = "moehtetnyan8@gmail.com";
+        let isAdmin = false, currentMode = "MANUAL", isLoginMode = true;
+
+        function showView(id) {
+            document.querySelectorAll('.view-layer').forEach(l => l.classList.remove('active-view'));
+            document.getElementById(id).classList.add('active-view');
+        }
+
+        // --- AUTH CONTROLLER ---
+        function toggleReg() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-title').innerText = isLoginMode ? "WELCOME" : "REGISTER";
+            document.getElementById('auth-btn').innerText = isLoginMode ? "Initialize_Login" : "Register_User";
+            document.getElementById('reg-text').innerText = isLoginMode ? "CREATE NEW ACCOUNT" : "RETURN TO LOGIN";
+        }
+
+        async function handleAuth() {
+            const e = document.getElementById('email').value, p = document.getElementById('pass').value;
+            const { data, error } = isLoginMode ? await _supabase.auth.signInWithPassword({ email: e, password: p }) : await _supabase.auth.signUp({ email: e, password: p });
+            
+            if (error) document.getElementById('err').innerText = error.message;
+            else if (!isLoginMode) { alert("Registration Request Dispatched."); location.reload(); }
+            else checkSession();
+        }
+
+        async function checkSession() {
+            const { data: { user } } = await _supabase.auth.getUser();
+            if (user) {
+                isAdmin = (user.email.toLowerCase() === ADMIN_EMAIL);
+                document.getElementById('u-name').innerText = user.email.toUpperCase();
+                if(isAdmin) document.getElementById('admin-settings').classList.remove('hidden');
+                showView('info-page');
+            }
+        }
+
+        function startProject() { showView('dashboard'); initSystem(); }
+
+        // --- DASHBOARD LOGIC ---
+        const metrics = [
+            { k: 'voltage', l: 'Voltage', u: 'V', min: 100, max: 300, ticks: ["100","150","200","250","300"] },
+            { k: 'frequency', l: 'Frequency', u: 'Hz', min: 45, max: 65, ticks: ["45","50","55","60","65"] },
+            { k: 'current', l: 'Current', u: 'A', min: 0, max: 20, ticks: ["0","10","20"] },
+            { k: 'power_factor', l: 'Power Factor', u: 'PF', min: 0, max: 1, ticks: ["0",".5","1"] },
+            { k: 'active_power', l: 'Active Power', u: 'W', min: 0, max: 100, ticks: ["0","50","100"] }
+        ];
+
+        let gs = {};
+        function initSystem() {
+            const container = document.getElementById('gauge-container');
+            if (container.innerHTML !== "") return;
+            metrics.forEach(m => {
+                const card = document.createElement('div'); card.className = "pro-card p-6 text-center shadow-md";
+                card.innerHTML = `<h3 class="font-bold text-[11px] mb-4 tracking-widest uppercase">${m.l}</h3><canvas id="g-${m.k}"></canvas><div class="lcd-screen mt-4"><span id="txt-${m.k}" class="lcd-value">0.00</span></div>`;
+                container.appendChild(card);
+                gs[m.k] = new RadialGauge({ renderTo: `g-${m.k}`, width: 160, height: 160, minValue: m.min, maxValue: m.max, majorTicks: m.ticks, colorPlate: "#fff", borders: false, needleType: "arrow", colorNeedle: "#2563eb", animationDuration: 500 }).draw();
+            });
+
+            _supabase.channel('telemetry').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'telemetry' }, p => {
+                const d = p.new;
+                metrics.forEach(m => { if(gs[m.k]) gs[m.k].value = d[m.k]; document.getElementById(`txt-${m.k}`).innerText = parseFloat(d[m.k] || 0).toFixed(2); });
+                document.getElementById('val-total').innerText = parseFloat(d.max_export_demand || 0).toFixed(2);
+            }).subscribe();
+        }
+
+        async function setMode(m) {
+            if (m === 'AUTO' && !isAdmin) { alert("Admin Access Required"); return; }
+            currentMode = m;
+            document.getElementById('m-man').className = m === 'MANUAL' ? "btn-mode active" : "btn-mode";
+            document.getElementById('m-auto').className = m === 'AUTO' ? "btn-mode active" : "btn-mode";
+            document.getElementById('mode-tag').innerText = "MODE: " + m;
+            await fetch('/api/control-led', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ mode: m }) });
+        }
+
+        async function saveThreshold() {
+            const v = document.getElementById('v-set').value;
+            await fetch('/api/control-led', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ newThreshold: v }) });
+            alert("THRESHOLD UPDATED");
+        }
+
+        async function ctrl(target, el) {
+            if(!isAdmin) { el.checked = !el.checked; return alert("ADMIN ACCESS REQUIRED"); }
+            await fetch('/api/control-led', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ target, status: el.checked ? "ON" : "OFF" }) });
+        }
+
+        async function exportCSV() {
+            if(!isAdmin) return alert("ADMIN ONLY");
+            const { data } = await _supabase.from('telemetry').select('*').order('created_at', { ascending: false }).limit(1000);
+            let csv = "Time,V,A,Hz,PF,W,Demand\n" + data.map(r => `${r.created_at},${r.voltage},${r.current},${r.frequency},${r.power_factor},${r.active_power},${r.max_export_demand}`).join("\n");
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = "Telemetry_Master_Log.csv"; a.click();
+        }
+
+        function logout() { _supabase.auth.signOut(); location.reload(); }
+        window.onload = checkSession;
+    </script>
+</body>
+</html>
